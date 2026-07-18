@@ -1,9 +1,14 @@
 import path from "path";
 import { promises as fs } from "fs";
-import camelcase from "camelcase";
 import { icons } from "../src/icons";
 import { iconRowTemplate } from "./templates";
-import { getIconFiles, convertIconData, rmDirRecursive } from "./logics";
+import {
+  getIconFiles,
+  getIconName,
+  getIconNames,
+  convertIconData,
+  rmDirRecursive,
+} from "./logics";
 import { svgoConfig } from "./svgo";
 import { optimize as svgoOptimize } from "svgo";
 import { IconDefinition, TaskContext } from "./_types";
@@ -45,6 +50,9 @@ export async function writeIconModuleFiles(
 
   for (const content of icon.contents) {
     const files = await getIconFiles(content);
+    const primaryNames = new Set(
+      files.map((file) => getIconName(content, file)),
+    );
 
     for (const file of files) {
       const svgStrRaw = await fs.readFile(file, "utf8");
@@ -54,39 +62,36 @@ export async function writeIconModuleFiles(
 
       const iconData = await convertIconData(svgStr, content.multiColor);
 
-      const rawName = path.basename(file, path.extname(file));
-      const pascalName = camelcase(rawName, { pascalCase: true });
-      const name =
-        (content.formatter && content.formatter(pascalName, file)) ||
-        pascalName;
-      if (exists.has(name)) continue;
-      exists.add(name);
+      for (const name of getIconNames(content, file, primaryNames)) {
+        if (exists.has(name)) continue;
+        exists.add(name);
 
-      // write like: module/fa/FaBeer.mjs
-      const modRes = iconRowTemplate(icon, name, iconData, "module");
-      const modHeader =
-        "// THIS FILE IS AUTO GENERATED\nimport { GenIcon } from '../lib/index.mjs';\n";
-      await fs.writeFile(
-        path.resolve(DIST, icon.id, `${name}.mjs`),
-        modHeader + modRes,
-        "utf8",
-      );
-      const comRes = iconRowTemplate(icon, name, iconData, "common");
-      const comHeader =
-        "// THIS FILE IS AUTO GENERATED\nvar GenIcon = require('../lib').GenIcon\n";
-      await fs.writeFile(
-        path.resolve(DIST, icon.id, `${name}.js`),
-        comHeader + comRes,
-        "utf8",
-      );
-      const dtsRes = iconRowTemplate(icon, name, iconData, "dts");
-      const dtsHeader =
-        "// THIS FILE IS AUTO GENERATED\nimport { IconTree, IconType } from '../lib/index.mjs'\n";
-      await fs.writeFile(
-        path.resolve(DIST, icon.id, `${name}.d.ts`),
-        dtsHeader + dtsRes,
-        "utf8",
-      );
+        // write like: module/fa/FaBeer.mjs
+        const modRes = iconRowTemplate(icon, name, iconData, "module");
+        const modHeader =
+          "// THIS FILE IS AUTO GENERATED\nimport { GenIcon } from '../lib/index.mjs';\n";
+        await fs.writeFile(
+          path.resolve(DIST, icon.id, `${name}.mjs`),
+          modHeader + modRes,
+          "utf8",
+        );
+        const comRes = iconRowTemplate(icon, name, iconData, "common");
+        const comHeader =
+          "// THIS FILE IS AUTO GENERATED\nvar GenIcon = require('../lib').GenIcon\n";
+        await fs.writeFile(
+          path.resolve(DIST, icon.id, `${name}.js`),
+          comHeader + comRes,
+          "utf8",
+        );
+        const dtsRes = iconRowTemplate(icon, name, iconData, "dts");
+        const dtsHeader =
+          "// THIS FILE IS AUTO GENERATED\nimport { IconTree, IconType } from '../lib/index.mjs'\n";
+        await fs.writeFile(
+          path.resolve(DIST, icon.id, `${name}.d.ts`),
+          dtsHeader + dtsRes,
+          "utf8",
+        );
+      }
 
       exists.add(file);
     }

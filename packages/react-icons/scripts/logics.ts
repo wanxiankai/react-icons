@@ -15,6 +15,28 @@ export async function getIconFiles(content: IconDefinitionContent) {
   return content.files();
 }
 
+export function getIconName(content: IconDefinitionContent, file: string) {
+  const rawName = path.basename(file, path.extname(file));
+  const pascalName = camelcase(rawName, { pascalCase: true });
+  return (
+    (content.formatter && content.formatter(pascalName, file)) || pascalName
+  );
+}
+
+export function getIconNames(
+  content: IconDefinitionContent,
+  file: string,
+  primaryNames: Set<string>,
+) {
+  const name = getIconName(content, file);
+  const aliases =
+    content
+      .aliases?.(name, file)
+      .filter((alias) => alias !== name && !primaryNames.has(alias)) ?? [];
+
+  return [name, ...aliases];
+}
+
 export async function convertIconData(
   svg: string,
   multiColor: boolean | undefined,

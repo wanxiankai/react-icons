@@ -1,7 +1,38 @@
 import path from "path";
 import camelcase from "camelcase";
+import * as lucideStatic from "lucide-static";
 import { type IconDefinition } from "../../scripts/_types";
 import { glob } from "../../scripts/glob";
+
+function getLucideAliases() {
+  const namesBySvg = new Map<string, string[]>();
+
+  for (const [name, svg] of Object.entries(
+    lucideStatic as Record<string, unknown>,
+  )) {
+    if (typeof svg !== "string") continue;
+
+    const names = namesBySvg.get(svg);
+    if (names) {
+      names.push(name);
+    } else {
+      namesBySvg.set(svg, [name]);
+    }
+  }
+
+  const aliases: Record<string, string[]> = {};
+  for (const names of namesBySvg.values()) {
+    if (names.length < 2) continue;
+
+    for (const name of names) {
+      aliases[name] = names.filter((alias) => alias !== name);
+    }
+  }
+
+  return aliases;
+}
+
+const lucideAliases = getLucideAliases();
 
 export const icons: IconDefinition[] = [
   {
@@ -243,6 +274,10 @@ export const icons: IconDefinition[] = [
           "../../icons/*.svg",
         ),
         formatter: (name) => `Lu${name}`,
+        aliases: (name) =>
+          lucideAliases[name.replace(/^Lu/, "")]?.map(
+            (alias) => `Lu${alias}`,
+          ) ?? [],
       },
     ],
     projectUrl: "https://lucide.dev/",
