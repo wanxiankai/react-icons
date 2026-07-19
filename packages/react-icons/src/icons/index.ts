@@ -115,6 +115,7 @@ export const icons: IconDefinition[] = [
         ),
         formatter: (name) => `Io${name}`,
         processWithSVGO: true,
+        dedupeChildren: true,
       },
     ],
     projectUrl: "https://ionicons.com/",

@@ -18,6 +18,7 @@ export async function getIconFiles(content: IconDefinitionContent) {
 export async function convertIconData(
   svg: string,
   multiColor: boolean | undefined,
+  dedupeChildren?: boolean,
 ) {
   const $doc = cheerioLoad(svg, { xmlMode: true });
   const $svg = $doc("svg");
@@ -73,30 +74,43 @@ export async function convertIconData(
   type CheerioCollection = ReturnType<ReturnType<typeof cheerioLoad>>;
 
   function elementToTree(element: CheerioCollection): IconTree[] {
-    return (
-      element
-        // ignore style, title tag
-        .filter(
-          (_: number, e: AnyNode) =>
-            isSvgNode(e) && !["style", "title"].includes(e.tagName),
-        )
-        // convert to AST recursively
-        .map((_: number, e: AnyNode) => {
-          if (!isSvgNode(e)) {
-            return null;
-          }
-          return {
-            tag: e.tagName,
-            attr: attrConverter(e.attribs, e.tagName),
-            child:
-              e.children && e.children.length
-                ? elementToTree($doc(e.children) as CheerioCollection)
-                : [],
-          };
-        })
-        .get()
-        .filter((tree): tree is IconTree => tree !== null)
-    );
+    const trees = element
+      // ignore style, title tag
+      .filter(
+        (_: number, e: AnyNode) =>
+          isSvgNode(e) && !["style", "title"].includes(e.tagName),
+      )
+      // convert to AST recursively
+      .map((_: number, e: AnyNode) => {
+        if (!isSvgNode(e)) {
+          return null;
+        }
+        return {
+          tag: e.tagName,
+          attr: attrConverter(e.attribs, e.tagName),
+          child:
+            e.children && e.children.length
+              ? elementToTree($doc(e.children) as CheerioCollection)
+              : [],
+        };
+      })
+      .get()
+      .filter((tree): tree is IconTree => tree !== null);
+
+    if (!dedupeChildren) {
+      return trees;
+    }
+
+    const seen = new Set<string>();
+    return trees.filter((tree) => {
+      const key = JSON.stringify(tree);
+      if (seen.has(key)) {
+        return false;
+      }
+
+      seen.add(key);
+      return true;
+    });
   }
 
   const tree = elementToTree($svg);

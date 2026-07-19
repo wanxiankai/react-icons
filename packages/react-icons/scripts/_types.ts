@@ -13,6 +13,7 @@ export interface IconDefinitionContent {
   formatter(camelName: string, filePath: string): string;
   multiColor?: boolean;
   processWithSVGO?: boolean;
+  dedupeChildren?: boolean;
 }
 
 export type IconSetSource = IconSetGitSource;

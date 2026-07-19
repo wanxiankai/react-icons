@@ -52,7 +52,11 @@ export async function writeIconModuleFiles(
         ? await svgoOptimize(svgStrRaw, svgoConfig).data
         : svgStrRaw;
 
-      const iconData = await convertIconData(svgStr, content.multiColor);
+      const iconData = await convertIconData(
+        svgStr,
+        content.multiColor,
+        content.dedupeChildren,
+      );
 
       const rawName = path.basename(file, path.extname(file));
       const pascalName = camelcase(rawName, { pascalCase: true });
