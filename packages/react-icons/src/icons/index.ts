@@ -1,7 +1,40 @@
 import path from "path";
+import fs from "fs";
 import camelcase from "camelcase";
 import { type IconDefinition } from "../../scripts/_types";
 import { glob } from "../../scripts/glob";
+
+let lucideAliasesCache: Map<string, string[]> | undefined;
+
+function lucideAliases(formattedName: string) {
+  if (!lucideAliasesCache) {
+    lucideAliasesCache = new Map();
+    const lucideRoot = path.dirname(
+      require.resolve("lucide-static/package.json"),
+    );
+    const lucideExports = fs.readFileSync(
+      path.resolve(lucideRoot, "dist/esm/lucide-static.js"),
+      "utf8",
+    );
+
+    const exportLine = /export \{ ([^}]+) \} from '\.\/icons\/([^']+)\.js';/g;
+    for (const [, specifiers, fileName] of lucideExports.matchAll(exportLine)) {
+      const primary = `Lu${camelcase(fileName, { pascalCase: true })}`;
+      const aliases = specifiers
+        .split(",")
+        .map((specifier) => specifier.trim().match(/^default as (\w+)$/)?.[1])
+        .filter((alias): alias is string => Boolean(alias))
+        .map((alias) => `Lu${alias}`)
+        .filter((alias) => alias !== primary);
+
+      if (aliases.length) {
+        lucideAliasesCache.set(primary, aliases);
+      }
+    }
+  }
+
+  return lucideAliasesCache.get(formattedName) ?? [];
+}
 
 export const icons: IconDefinition[] = [
   {
@@ -243,6 +276,7 @@ export const icons: IconDefinition[] = [
           "../../icons/*.svg",
         ),
         formatter: (name) => `Lu${name}`,
+        aliases: lucideAliases,
       },
     ],
     projectUrl: "https://lucide.dev/",

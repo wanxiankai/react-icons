@@ -80,27 +80,33 @@ export async function writeIconModule(
         (content.formatter && content.formatter(pascalName, file)) ||
         pascalName;
       if (exists.has(name)) continue;
-      exists.add(name);
+
+      const names = [name, ...((await content.aliases?.(name, file)) ?? [])];
 
       // write like: module/fa/index.mjs
-      const modRes = iconRowTemplate(icon, name, iconData, "module");
-      await fs.appendFile(
-        path.resolve(DIST, icon.id, "index.mjs"),
-        modRes,
-        "utf8",
-      );
-      const comRes = iconRowTemplate(icon, name, iconData, "common");
-      await fs.appendFile(
-        path.resolve(DIST, icon.id, "index.js"),
-        comRes,
-        "utf8",
-      );
-      const dtsRes = iconRowTemplate(icon, name, iconData, "dts");
-      await fs.appendFile(
-        path.resolve(DIST, icon.id, "index.d.ts"),
-        dtsRes,
-        "utf8",
-      );
+      for (const iconName of names) {
+        if (exists.has(iconName)) continue;
+        exists.add(iconName);
+
+        const modRes = iconRowTemplate(icon, iconName, iconData, "module");
+        await fs.appendFile(
+          path.resolve(DIST, icon.id, "index.mjs"),
+          modRes,
+          "utf8",
+        );
+        const comRes = iconRowTemplate(icon, iconName, iconData, "common");
+        await fs.appendFile(
+          path.resolve(DIST, icon.id, "index.js"),
+          comRes,
+          "utf8",
+        );
+        const dtsRes = iconRowTemplate(icon, iconName, iconData, "dts");
+        await fs.appendFile(
+          path.resolve(DIST, icon.id, "index.d.ts"),
+          dtsRes,
+          "utf8",
+        );
+      }
 
       exists.add(file);
     }

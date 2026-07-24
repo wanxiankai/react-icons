@@ -42,6 +42,7 @@ export async function writeIconModuleFiles(
   { DIST, LIB, rootDir }: TaskContext,
 ) {
   const exists = new Set(); // for remove duplicate
+  const fileNames = new Set<string>();
 
   for (const content of icon.contents) {
     const files = await getIconFiles(content);
@@ -60,33 +61,43 @@ export async function writeIconModuleFiles(
         (content.formatter && content.formatter(pascalName, file)) ||
         pascalName;
       if (exists.has(name)) continue;
-      exists.add(name);
+
+      const names = [name, ...((await content.aliases?.(name, file)) ?? [])];
 
       // write like: module/fa/FaBeer.mjs
-      const modRes = iconRowTemplate(icon, name, iconData, "module");
-      const modHeader =
-        "// THIS FILE IS AUTO GENERATED\nimport { GenIcon } from '../lib/index.mjs';\n";
-      await fs.writeFile(
-        path.resolve(DIST, icon.id, `${name}.mjs`),
-        modHeader + modRes,
-        "utf8",
-      );
-      const comRes = iconRowTemplate(icon, name, iconData, "common");
-      const comHeader =
-        "// THIS FILE IS AUTO GENERATED\nvar GenIcon = require('../lib').GenIcon\n";
-      await fs.writeFile(
-        path.resolve(DIST, icon.id, `${name}.js`),
-        comHeader + comRes,
-        "utf8",
-      );
-      const dtsRes = iconRowTemplate(icon, name, iconData, "dts");
-      const dtsHeader =
-        "// THIS FILE IS AUTO GENERATED\nimport { IconTree, IconType } from '../lib/index.mjs'\n";
-      await fs.writeFile(
-        path.resolve(DIST, icon.id, `${name}.d.ts`),
-        dtsHeader + dtsRes,
-        "utf8",
-      );
+      for (const iconName of names) {
+        if (exists.has(iconName)) continue;
+        const fileName = iconName.toLowerCase();
+        if (fileNames.has(fileName)) continue;
+
+        exists.add(iconName);
+        fileNames.add(fileName);
+
+        const modRes = iconRowTemplate(icon, iconName, iconData, "module");
+        const modHeader =
+          "// THIS FILE IS AUTO GENERATED\nimport { GenIcon } from '../lib/index.mjs';\n";
+        await fs.writeFile(
+          path.resolve(DIST, icon.id, `${iconName}.mjs`),
+          modHeader + modRes,
+          "utf8",
+        );
+        const comRes = iconRowTemplate(icon, iconName, iconData, "common");
+        const comHeader =
+          "// THIS FILE IS AUTO GENERATED\nvar GenIcon = require('../lib').GenIcon\n";
+        await fs.writeFile(
+          path.resolve(DIST, icon.id, `${iconName}.js`),
+          comHeader + comRes,
+          "utf8",
+        );
+        const dtsRes = iconRowTemplate(icon, iconName, iconData, "dts");
+        const dtsHeader =
+          "// THIS FILE IS AUTO GENERATED\nimport { IconTree, IconType } from '../lib/index.mjs'\n";
+        await fs.writeFile(
+          path.resolve(DIST, icon.id, `${iconName}.d.ts`),
+          dtsHeader + dtsRes,
+          "utf8",
+        );
+      }
 
       exists.add(file);
     }

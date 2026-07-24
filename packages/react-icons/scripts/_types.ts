@@ -11,6 +11,10 @@ export interface IconDefinition {
 export interface IconDefinitionContent {
   files: string | (() => Promise<string[]>);
   formatter(camelName: string, filePath: string): string;
+  aliases?(
+    formattedName: string,
+    filePath: string,
+  ): string[] | Promise<string[]>;
   multiColor?: boolean;
   processWithSVGO?: boolean;
 }
